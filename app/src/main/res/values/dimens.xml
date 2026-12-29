@@ -12,7 +12,7 @@
     <!-- Widget single -->
     <dimen name="widget_single_icon_size">28dp</dimen>
     <dimen name="widget_single_text_size">11sp</dimen>
-    <dimen name="widget_single_corner_radius">12dp</dimen>
+    <dimen name="widget_single_corner_radius">20dp</dimen>
 
     <!-- Config activity -->
     <dimen name="config_padding">16dp</dimen>

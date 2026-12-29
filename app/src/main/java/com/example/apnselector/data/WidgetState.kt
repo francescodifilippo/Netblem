@@ -19,7 +19,7 @@ object WidgetState {
     }
     fun known(c: Context) = prefs(c).getStringSet("known", emptySet()).orEmpty().sorted()
     fun color(c: Context, name: String?) = prefs(c).getInt(if (name == null) "fallback" else "color:"+name, prefs(c).getInt("fallback", DEFAULT))
-    data class State(val name: String?, val cached: Boolean, val wifi: Boolean, val security: Int, val color: Int)
+    data class State(val name: String?, val cached: Boolean, val wifi: Boolean, val security: Int, val color: Int, val mobileDataEnabled: Boolean = false)
     // 0 unknown, 1 open, 2 weak, 3 protected (protocol generation may be unavailable).
     fun security(type: Int): Int = when(type) {
         0 -> 1
@@ -41,6 +41,17 @@ object WidgetState {
         val sec = if (wifi && Build.VERSION.SDK_INT >= 31) {
             runCatching { security((caps?.transportInfo as? WifiInfo)?.currentSecurityType ?: -1) }.getOrDefault(0)
         } else 0
-        return State(name,current == null && name != null,wifi,sec,when(sec){1->OPEN;2->WEAK;else->color(c,name)})
+        val mobileDataEnabled = runCatching {
+            val tm = c.getSystemService(android.telephony.TelephonyManager::class.java)
+            val subId = android.telephony.SubscriptionManager.getDefaultDataSubscriptionId()
+            if (tm == null || !android.telephony.SubscriptionManager.isValidSubscriptionId(subId)) false
+            else tm.createForSubscriptionId(subId).isDataEnabled
+        }.getOrElse {
+            runCatching { cm?.allNetworks?.any { network ->
+                val nc = cm.getNetworkCapabilities(network)
+                nc?.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR) == true && nc.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
+            } == true }.getOrDefault(false)
+        }
+        return State(name,current == null && name != null,wifi,sec,when(sec){1->OPEN;2->WEAK;else->color(c,name)},mobileDataEnabled)
     }
 }
